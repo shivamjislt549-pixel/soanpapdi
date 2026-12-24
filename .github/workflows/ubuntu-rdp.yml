@@ -13,13 +13,23 @@ permissions:
 
 jobs:
   rdp:
+    # Public-repo GitHub-hosted runner: Ubuntu 24.04 LTS preinstalled (x64, 4 vCPU, 16 GB RAM, 14 GB SSD)
     runs-on: ubuntu-24.04
     timeout-minutes: 360
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install Ubuntu LTS GUI (GNOME), XRDP and SSH server
+      - name: Show preinstalled Ubuntu runner info (16 GB public runner)
+        run: |
+          echo "=== PREINSTALLED OS ==="
+          cat /etc/os-release | sed -n '1,6p'
+          echo "=== CPU / RAM ==="
+          nproc
+          free -h
+          df -h /
+
+      - name: Install GUI (GNOME) + XRDP + SSH on preinstalled Ubuntu LTS
         env:
           RDP_USER: ${{ inputs.username }}
           RDP_PASS: ${{ secrets.RDP_PASSWORD }}
