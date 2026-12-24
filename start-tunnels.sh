@@ -46,7 +46,6 @@ fi
   echo "SSH_HOSTPORT=$SSH_ADDR"
   echo "SSH_COMMAND=ssh $RDP_USER@${SSH_ADDR%%:*} -p ${SSH_ADDR##*:}"
   echo "USERNAME=$RDP_USER"
-  echo "PASSWORD=$RDP_PASS"
   echo "MICROSOFT_RDC_ANDROID_PCNAME=$RDP_ADDR"
   echo "STARTED_UTC=$(date -u '+%Y-%m-%d %H:%M:%S')"
   echo "NOTE=Pinggy free tunnels expire after 60 minutes; this workflow restarts them every 50 minutes and updates this file with new endpoints."
@@ -58,7 +57,7 @@ if [ -n "$GITHUB_STEP_SUMMARY" ]; then
     echo "- RDP (Microsoft Remote Desktop): \`$RDP_ADDR\`"
     echo "- SSH: \`ssh $RDP_USER@${SSH_ADDR%%:*} -p ${SSH_ADDR##*:}\`"
     echo "- Username: \`$RDP_USER\`"
-    echo "- Password: \`$RDP_PASS\`"
+    echo "- Password: stored in the RDP_PASSWORD Actions secret (never printed)"
   } >> "$GITHUB_STEP_SUMMARY"
 fi
 
