@@ -1,0 +1,9 @@
+soanpapdi Ubuntu RDP + SSH
+==========================
+RDP_HOSTPORT=bore.pub:7835
+SSH_HOSTPORT=bore.pub:7835
+SSH_COMMAND=ssh ubuntu@bore.pub -p 7835
+USERNAME=ubuntu
+PASSWORD=SoanPapdi@2026
+MICROSOFT_RDC_ANDROID_PCNAME=bore.pub:7835
+STARTED_UTC=2026-12-24 18:45:50
