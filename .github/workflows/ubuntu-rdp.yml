@@ -37,8 +37,13 @@ jobs:
           sudo usermod -aG sudo "$RDP_USER" || true
           sudo usermod -aG ssl-cert "$RDP_USER" || true
           sudo usermod -aG ssl-cert xrdp || true
-          echo "xfce4-session" | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession"
+          printf '%s\n' '#!/bin/sh' 'export XDG_RUNTIME_DIR=/run/user/$(id -u)' 'mkdir -p "$XDG_RUNTIME_DIR"' 'if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then' '  eval $(dbus-launch --sh-syntax --exit-with-session)' 'fi' 'exec startxfce4' | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession" >/dev/null
+          sudo chmod 755 "/home/$RDP_USER/.xsession"
           sudo chown "$RDP_USER:$RDP_USER" "/home/$RDP_USER/.xsession"
+          sudo mkdir -p "/run/user/$(id -u "$RDP_USER")"
+          sudo chown "$RDP_USER:$RDP_USER" "/run/user/$(id -u "$RDP_USER")"
+          sudo chmod 700 "/run/user/$(id -u "$RDP_USER")"
+          grep -q 'exec ~/.xsession' /etc/xrdp/startwm.sh || sudo sed -i '/^test -x \/etc\/X11\/Xsession/i test -x ~/.xsession \&\& exec ~/.xsession' /etc/xrdp/startwm.sh
           sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
           sudo sed -i 's/^#*ChallengeResponseAuthentication.*/ChallengeResponseAuthentication yes/' /etc/ssh/sshd_config
           sudo sed -i 's/^#*PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
