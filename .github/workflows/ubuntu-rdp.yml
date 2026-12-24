@@ -55,59 +55,26 @@ jobs:
           echo "--- listening ports ---"
           ss -tlnp | grep -E ':(22|3389)' || ss -tln
 
-      - name: Install bore tunnel client
-        run: |
-          set -e
-          curl -fsSL -o bore.tar.gz https://github.com/ekzhang/bore/releases/download/v0.6.0/bore-v0.6.0-x86_64-unknown-linux-musl.tar.gz
-          tar -xzf bore.tar.gz
-          sudo mv bore /usr/local/bin/bore
-          bore --version
-
-      - name: Start SSH and RDP tunnels and publish connection info
+      - name: Start SSH and RDP tunnels (Pinggy) and publish connection info
         env:
           RDP_USER: ${{ inputs.username }}
           RDP_PASS: ${{ inputs.password }}
         run: |
           set -e
-          nohup bore local 22 --to bore.pub > bore-ssh.log 2>&1 &
-          nohup bore local 3389 --to bore.pub > bore-rdp.log 2>&1 &
-          for i in $(seq 1 30); do
-            if grep -q 'listening at' bore-ssh.log && grep -q 'listening at' bore-rdp.log; then break; fi
-            sleep 2
-          done
-          SSH_ADDR=$(grep -oE 'bore\.pub:[0-9]+' bore-ssh.log | head -n1)
-          RDP_ADDR=$(grep -oE 'bore\.pub:[0-9]+' bore-rdp.log | head -n1)
-          echo "SSH_ADDR=$SSH_ADDR" >> "$GITHUB_ENV"
-          echo "RDP_ADDR=$RDP_ADDR" >> "$GITHUB_ENV"
-          {
-            echo "soanpapdi Ubuntu RDP + SSH"
-            echo "=========================="
-            echo "RDP_HOSTPORT=$RDP_ADDR"
-            echo "SSH_HOSTPORT=$SSH_ADDR"
-            echo "SSH_COMMAND=ssh $RDP_USER@${SSH_ADDR%%:*} -p ${SSH_ADDR##*:}"
-            echo "USERNAME=$RDP_USER"
-            echo "PASSWORD=$RDP_PASS"
-            echo "MICROSOFT_RDC_ANDROID_PCNAME=$RDP_ADDR"
-            echo "STARTED_UTC=$(date -u '+%Y-%m-%d %H:%M:%S')"
-          } | tee CONNECTION.txt
-          {
-            echo "## soanpapdi connection"
-            echo "- RDP (Microsoft Remote Desktop): \`$RDP_ADDR\`"
-            echo "- SSH: \`ssh $RDP_USER@${SSH_ADDR%%:*} -p ${SSH_ADDR##*:}\`"
-            echo "- Username: \`$RDP_USER\`"
-            echo "- Password: \`$RDP_PASS\`"
-          } >> "$GITHUB_STEP_SUMMARY"
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add CONNECTION.txt
-          git commit -m "connection info [skip ci]" || true
-          git push origin HEAD:main || git push origin HEAD:${{ github.ref_name }}
+          bash start-tunnels.sh
 
-      - name: Keep alive (max 6 hours)
+      - name: Keep alive, restarting tunnels every 50 minutes (max 6 hours)
+        env:
+          RDP_USER: ${{ inputs.username }}
+          RDP_PASS: ${{ inputs.password }}
         run: |
-          for m in $(seq 1 360); do
-            echo "[heartbeat] minute $m / 360 - $(date -u '+%H:%M:%S UTC')"
-            if ! ss -tln | grep -q ':3389'; then echo "xrdp not listening, restarting"; sudo service xrdp restart || true; fi
-            if ! ss -tln | grep -q ':22 '; then echo "sshd not listening"; sudo service ssh restart || sudo /usr/sbin/sshd || true; fi
-            sleep 60
+          for cycle in $(seq 1 6); do
+            for m in $(seq 1 50); do
+              echo "[heartbeat] cycle $cycle minute $m - $(date -u '+%H:%M:%S UTC')"
+              if ! ss -tln | grep -q ':3389'; then echo "xrdp not listening, restarting"; sudo service xrdp restart || true; fi
+              if ! ss -tln | grep -q ':22 '; then echo "sshd not listening"; sudo service ssh restart || sudo /usr/sbin/sshd || true; fi
+              sleep 60
+            done
+            echo "Restarting tunnels for cycle $((cycle+1))..."
+            bash start-tunnels.sh
           done
