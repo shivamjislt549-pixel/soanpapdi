@@ -8,7 +8,8 @@ them every 50 minutes and updates `CONNECTION.txt` with new endpoints.
 ## Use
 
 1. Actions → **Ubuntu RDP + SSH (soanpapdi)** → Run workflow
-   (username/password inputs, defaults `ubuntu` / `SoanPapdi@2026`).
+   (username input, default `ubuntu`). The password comes from the
+   `RDP_PASSWORD` Actions secret and is never printed or committed.
 2. When the "Start SSH and RDP tunnels" step finishes, `CONNECTION.txt`
    is committed to this repo with the live `*.run.pinggy-free.link:<port>` endpoints.
 3. **Microsoft Remote Desktop (Android):** PC name = `RDP_HOSTPORT`,
