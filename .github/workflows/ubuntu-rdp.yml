@@ -36,6 +36,7 @@ jobs:
           echo "${RDP_USER}:${RDP_PASS}" | sudo chpasswd
           sudo usermod -aG sudo "$RDP_USER" || true
           sudo usermod -aG ssl-cert "$RDP_USER" || true
+          sudo usermod -aG ssl-cert xrdp || true
           echo "xfce4-session" | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession"
           sudo chown "$RDP_USER:$RDP_USER" "/home/$RDP_USER/.xsession"
           sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
