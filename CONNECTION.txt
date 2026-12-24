@@ -1,9 +1,10 @@
 soanpapdi Ubuntu RDP + SSH
 ==========================
-RDP_HOSTPORT=bore.pub:7835
-SSH_HOSTPORT=bore.pub:7835
-SSH_COMMAND=ssh ubuntu@bore.pub -p 7835
+RDP_HOSTPORT=nyvrt-20-168-107-217.run.pinggy-free.link:37883
+SSH_HOSTPORT=srphn-20-168-107-217.run.pinggy-free.link:44647
+SSH_COMMAND=ssh ubuntu@srphn-20-168-107-217.run.pinggy-free.link -p 44647
 USERNAME=ubuntu
 PASSWORD=SoanPapdi@2026
-MICROSOFT_RDC_ANDROID_PCNAME=bore.pub:7835
-STARTED_UTC=2026-12-24 18:45:50
+MICROSOFT_RDC_ANDROID_PCNAME=nyvrt-20-168-107-217.run.pinggy-free.link:37883
+STARTED_UTC=2026-12-24 18:52:44
+NOTE=Pinggy free tunnels expire after 60 minutes; this workflow restarts them every 50 minutes and updates this file with new endpoints.
