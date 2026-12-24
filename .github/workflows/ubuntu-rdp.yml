@@ -37,7 +37,7 @@ jobs:
           sudo usermod -aG sudo "$RDP_USER" || true
           sudo usermod -aG ssl-cert "$RDP_USER" || true
           sudo usermod -aG ssl-cert xrdp || true
-          printf '%s\n' '#!/bin/sh' 'export XDG_RUNTIME_DIR=/run/user/$(id -u)' 'mkdir -p "$XDG_RUNTIME_DIR"' 'if [ -z "$DBUS_SESSION_BUS_ADDRESS" ]; then' '  eval $(dbus-launch --sh-syntax --exit-with-session)' 'fi' 'exec startxfce4' | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession" >/dev/null
+          printf '%s\n' '#!/bin/sh' 'export XDG_CONFIG_HOME=$HOME/.config' 'export XDG_DATA_HOME=$HOME/.local/share' 'export XDG_CACHE_HOME=$HOME/.cache' 'export XDG_RUNTIME_DIR=/run/user/$(id -u)' 'export XDG_SESSION_TYPE=x11' 'export DESKTOP_SESSION=xfce' 'mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"' 'eval $(dbus-launch --sh-syntax --exit-with-session)' 'exec startxfce4' | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession" >/dev/null
           sudo chmod 755 "/home/$RDP_USER/.xsession"
           sudo chown "$RDP_USER:$RDP_USER" "/home/$RDP_USER/.xsession"
           sudo mkdir -p "/run/user/$(id -u "$RDP_USER")"
