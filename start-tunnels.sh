@@ -63,6 +63,7 @@ fi
 
 git config user.name "github-actions[bot]"
 git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+git pull --rebase origin main || true
 git add CONNECTION.txt
 git commit -m "connection info [skip ci]" || true
 git push origin HEAD:main
