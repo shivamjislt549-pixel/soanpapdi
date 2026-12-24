@@ -7,10 +7,6 @@ on:
         description: "Linux user for SSH/RDP login"
         required: true
         default: "ubuntu"
-      password:
-        description: "Password for that user"
-        required: true
-        default: "SoanPapdi@2026"
 
 permissions:
   contents: write
@@ -26,9 +22,10 @@ jobs:
       - name: Install Ubuntu GUI (XFCE), XRDP and SSH server
         env:
           RDP_USER: ${{ inputs.username }}
-          RDP_PASS: ${{ inputs.password }}
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
         run: |
           set -e
+          if [ -z "$RDP_PASS" ]; then echo "RDP_PASSWORD secret is not set"; exit 1; fi
           sudo apt-get update -y
           sudo DEBIAN_FRONTEND=noninteractive apt-get install -y xfce4 xfce4-goodies xrdp openssh-server dbus-x11 xorg iproute2
           if id "$RDP_USER" >/dev/null 2>&1; then
@@ -58,7 +55,6 @@ jobs:
       - name: Start SSH and RDP tunnels (Pinggy) and publish connection info
         env:
           RDP_USER: ${{ inputs.username }}
-          RDP_PASS: ${{ inputs.password }}
         run: |
           set -e
           bash start-tunnels.sh
@@ -66,7 +62,6 @@ jobs:
       - name: Keep alive, restarting tunnels every 50 minutes (max 6 hours)
         env:
           RDP_USER: ${{ inputs.username }}
-          RDP_PASS: ${{ inputs.password }}
         run: |
           for cycle in $(seq 1 6); do
             for m in $(seq 1 50); do
