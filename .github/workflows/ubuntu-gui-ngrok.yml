@@ -1,0 +1,129 @@
+name: Ubuntu GUI + SSH (Ngrok) - mastertech
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  gui:
+    # Public-repo GitHub-hosted runner: Ubuntu 24.04 LTS (x64, 4 vCPU, 16 GB RAM, 14 GB SSD)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install GUI (GNOME) + XRDP + SSH
+        env:
+          RDP_USER: mastertech
+          RDP_PASS: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$RDP_PASS" ]; then echo "RDP_PASSWORD secret is not set"; exit 1; fi
+          sudo apt-get update -y
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ubuntu-desktop-minimal xrdp openssh-server dbus-x11 xorg iproute2 curl wget jq
+          if id "$RDP_USER" >/dev/null 2>&1; then
+            echo "user $RDP_USER exists"
+          else
+            sudo useradd -m -s /bin/bash "$RDP_USER"
+          fi
+          echo "${RDP_USER}:${RDP_PASS}" | sudo chpasswd
+          sudo usermod -aG sudo "$RDP_USER" || true
+          sudo usermod -aG ssl-cert "$RDP_USER" || true
+          sudo usermod -aG ssl-cert xrdp || true
+          printf '%s\n' '#!/bin/sh' 'export XDG_CONFIG_HOME=$HOME/.config' 'export XDG_DATA_HOME=$HOME/.local/share' 'export XDG_CACHE_HOME=$HOME/.cache' 'export XDG_RUNTIME_DIR=/run/user/$(id -u)' 'export XDG_SESSION_TYPE=x11' 'export DESKTOP_SESSION=ubuntu' 'mkdir -p "$XDG_RUNTIME_DIR" "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME"' 'eval $(dbus-launch --sh-syntax --exit-with-session)' 'exec gnome-session --session=ubuntu' | sudo -u "$RDP_USER" tee "/home/$RDP_USER/.xsession" >/dev/null
+          sudo chmod 755 "/home/$RDP_USER/.xsession"
+          sudo chown "$RDP_USER:$RDP_USER" "/home/$RDP_USER/.xsession"
+          sudo mkdir -p "/run/user/$(id -u "$RDP_USER")"
+          sudo chown "$RDP_USER:$RDP_USER" "/run/user/$(id -u "$RDP_USER")"
+          sudo chmod 700 "/run/user/$(id -u "$RDP_USER")"
+          grep -q 'exec ~/.xsession' /etc/xrdp/startwm.sh || sudo sed -i '/^test -x \/etc\/X11\/Xsession/i test -x ~/.xsession \&\& exec ~/.xsession' /etc/xrdp/startwm.sh
+          sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^#*ChallengeResponseAuthentication.*/ChallengeResponseAuthentication yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^#*PermitRootLogin.*/PermitRootLogin no/' /etc/ssh/sshd_config
+          grep -q '^PasswordAuthentication yes' /etc/ssh/sshd_config || echo 'PasswordAuthentication yes' | sudo tee -a /etc/ssh/sshd_config
+          sudo mkdir -p /var/run/sshd
+          sudo service ssh restart || sudo /usr/sbin/sshd
+          sudo service xrdp-sesman restart || true
+          sudo service xrdp restart || true
+          sleep 3
+          if ! ss -tln | grep -q ':3389'; then sudo xrdp-sesman & sudo xrdp & sleep 2; fi
+          if ! ss -tln | grep -q ':22 '; then sudo /usr/sbin/sshd; sleep 1; fi
+          echo "--- listening ports ---"
+          ss -tlnp | grep -E ':(22|3389)' || ss -tln
+
+      - name: Start Ngrok tunnels (SSH + GUI)
+        id: tunnels
+        env:
+          NGROK_AUTH_TOKEN: ${{ secrets.NGROK_AUTH_TOKEN }}
+        run: |
+          wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
+          tar -xzf /tmp/ngrok.tgz -C /tmp
+          sudo mv /tmp/ngrok /usr/local/bin/ngrok
+          ngrok --version
+          ngrok config add-authtoken $NGROK_AUTH_TOKEN
+          nohup ngrok tcp 22 > /tmp/ngrok-ssh.log 2>&1 &
+          nohup ngrok tcp 3389 > /tmp/ngrok-rdp.log 2>&1 &
+          sleep 8
+          echo "--- ngrok ssh log ---"
+          cat /tmp/ngrok-ssh.log || true
+          echo "--- ngrok rdp log ---"
+          cat /tmp/ngrok-rdp.log || true
+          echo "--- tunnels api ---"
+          curl -s http://localhost:4040/api/tunnels | jq .
+          SSH_URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[] | select(.config.addr | test("22$")) | .public_url')
+          RDP_URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[] | select(.config.addr | test("3389$")) | .public_url')
+          echo "ssh_url=$SSH_URL" >> "$GITHUB_OUTPUT"
+          echo "rdp_url=$RDP_URL" >> "$GITHUB_OUTPUT"
+          echo "SSH_URL=$SSH_URL"
+          echo "RDP_URL=$RDP_URL"
+          {
+            echo "## Connection (Ngrok)"
+            echo "- SSH: $SSH_URL (ssh mastertech@... -p ...)"
+            echo "- GUI RDP: $RDP_URL"
+            echo "- Username: mastertech"
+            echo "- Password: RDP_PASSWORD secret wali"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Save connection details
+        env:
+          SSH_URL: ${{ steps.tunnels.outputs.ssh_url }}
+          RDP_URL: ${{ steps.tunnels.outputs.rdp_url }}
+        run: |
+          if [ -z "$SSH_URL" ] || [ "$SSH_URL" = "null" ] || [ -z "$RDP_URL" ] || [ "$RDP_URL" = "null" ]; then echo "Tunnel URL empty. SSH_URL=$SSH_URL RDP_URL=$RDP_URL"; echo "--- ssh log ---"; cat /tmp/ngrok-ssh.log || true; echo "--- rdp log ---"; cat /tmp/ngrok-rdp.log || true; exit 1; fi
+          SSH_ADDR=${SSH_URL#tcp://}
+          SSH_HOST=${SSH_ADDR%:*}
+          SSH_PORT=${SSH_ADDR##*:}
+          RDP_ADDR=${RDP_URL#tcp://}
+          RDP_HOST=${RDP_ADDR%:*}
+          RDP_PORT=${RDP_ADDR##*:}
+          {
+            echo "soanpapdi Ubuntu GUI + SSH (Ngrok)"
+            echo "====================================="
+            echo "SSH_HOSTPORT=$SSH_ADDR"
+            echo "SSH_COMMAND=ssh mastertech@$SSH_HOST -p $SSH_PORT"
+            echo "RDP_HOSTPORT=$RDP_ADDR"
+            echo "GUI_PC_NAME=$RDP_ADDR"
+            echo "USERNAME=mastertech"
+            echo "PASSWORD=<RDP_PASSWORD secret wali value dalna>"
+            echo "STARTED_UTC=$(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "NOTE=GUI ke liye Microsoft Remote Desktop / Remmina mein PC = RDP_HOSTPORT, username/password upar wale dalo."
+          } | tee NGROK_GUI_CONNECTION.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git add NGROK_GUI_CONNECTION.txt
+          git commit -m "ngrok gui connection info [skip ci]" || true
+          git push origin HEAD:main
+
+      - name: Keep Alive
+        run: |
+          while true; do
+            if ! ss -tln | grep -q ':3389'; then echo "xrdp not listening, restarting"; sudo service xrdp restart || sudo xrdp || true; fi
+            if ! ss -tln | grep -q ':22 '; then echo "sshd not listening"; sudo service ssh restart || sudo /usr/sbin/sshd || true; fi
+            echo "GUI+SSH chal raha hai... $(date)"
+            sleep 60
+          done

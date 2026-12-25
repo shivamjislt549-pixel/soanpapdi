@@ -29,3 +29,12 @@ ye wala chalao. Actions → **Ubuntu SSH (Ngrok) - 16GB** → Run workflow.
 Iske liye 2 secrets chahiye: `NGROK_AUTH_TOKEN` aur `RDP_PASSWORD`.
 Log mein ngrok ka `tcp://host:port` milega, phir:
 `ssh mastertech@<host> -p <port>` (username: `mastertech`)
+
+## GUI + SSH dono (Ngrok) — naya
+
+`.github/workflows/ubuntu-gui-ngrok.yml` — Actions →
+**Ubuntu GUI + SSH (Ngrok) - mastertech** → Run workflow.
+Isme Ubuntu desktop (GNOME) + XRDP GUI aur SSH dono chalte hain,
+username `mastertech`, password `RDP_PASSWORD` secret wala.
+Dono ki details run ke baad `NGROK_GUI_CONNECTION.txt` mein milti hain:
+GUI ke liye Microsoft Remote Desktop / Remmina mein PC = `RDP_HOSTPORT`.
