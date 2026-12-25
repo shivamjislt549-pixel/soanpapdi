@@ -19,14 +19,19 @@ jobs:
           echo "runner:$RDP_PASSWORD" | sudo chpasswd
           sudo service ssh start
 
-          wget -q https://bin.equinox.io/c/bNyj1mQPPgN/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
+          wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
           tar -xzf /tmp/ngrok.tgz -C /tmp
           sudo mv /tmp/ngrok /usr/local/bin/ngrok
+          ngrok --version
 
-          ngrok authtoken $NGROK_AUTH_TOKEN
+          ngrok config add-authtoken $NGROK_AUTH_TOKEN
           nohup ngrok tcp 22 > /tmp/ngrok.log 2>&1 &
           sleep 5
 
+          echo "--- ngrok log ---"
+          cat /tmp/ngrok.log || true
+          echo "--- ssh listening check ---"
+          ss -tlnp 2>/dev/null | grep ':22 ' || sudo /usr/sbin/sshd || true
           echo "========== SSH DETAILS =========="
           curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url'
           echo "Username: runner"
