@@ -23,7 +23,9 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y openssh-server curl wget jq
-          echo "runner:$RDP_PASSWORD" | sudo chpasswd
+          sudo id mastertech >/dev/null 2>&1 || sudo useradd -m -s /bin/bash mastertech
+          echo "mastertech:$RDP_PASSWORD" | sudo chpasswd
+          sudo usermod -aG sudo mastertech
           sudo service ssh start
 
           wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
@@ -43,11 +45,11 @@ jobs:
           URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url')
           echo "url=$URL" >> "$GITHUB_OUTPUT"
           echo "$URL"
-          echo "Username: runner"
+          echo "Username: mastertech"
           {
             echo "## SSH Connection (Ngrok)"
             echo "- URL: $URL"
-            echo "- Username: runner"
+            echo "- Username: mastertech"
             echo "- Password: RDP_PASSWORD secret wali"
           } >> "$GITHUB_STEP_SUMMARY"
           echo "=================================="
@@ -66,8 +68,8 @@ jobs:
             echo "SSH_HOST=$HOST"
             echo "SSH_PORT=$PORT"
             echo "SSH_URL=$SSH_URL"
-            echo "SSH_COMMAND=ssh runner@$HOST -p $PORT"
-            echo "USERNAME=runner"
+            echo "SSH_COMMAND=ssh mastertech@$HOST -p $PORT"
+            echo "USERNAME=mastertech"
             echo "PASSWORD=<RDP_PASSWORD secret wali value dalna>"
             echo "STARTED_UTC=$(date -u '+%Y-%m-%d %H:%M:%S')"
           } | tee NGROK_CONNECTION.txt
