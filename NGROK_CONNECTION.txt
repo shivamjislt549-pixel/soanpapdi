@@ -1,0 +1,9 @@
+soanpapdi Ubuntu SSH (Ngrok)
+==============================
+SSH_HOST=4.tcp.us-cal-1.ngrok.io
+SSH_PORT=28431
+SSH_URL=tcp://4.tcp.us-cal-1.ngrok.io:28431
+SSH_COMMAND=ssh runner@4.tcp.us-cal-1.ngrok.io -p 28431
+USERNAME=runner
+PASSWORD=<RDP_PASSWORD secret wali value dalna>
+STARTED_UTC=2026-12-25 16:42:47
