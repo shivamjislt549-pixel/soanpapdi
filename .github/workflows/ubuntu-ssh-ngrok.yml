@@ -25,8 +25,16 @@ jobs:
           sudo apt-get install -y openssh-server curl wget jq
           sudo id mastertech >/dev/null 2>&1 || sudo useradd -m -s /bin/bash mastertech
           echo "mastertech:$RDP_PASSWORD" | sudo chpasswd
-          sudo usermod -aG sudo mastertech
-          sudo service ssh start
+          sudo usermod -aG sudo mastertech || true
+          sudo passwd -u mastertech || true
+          sudo sed -i 's/^#*PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^#*ChallengeResponseAuthentication.*/ChallengeResponseAuthentication yes/' /etc/ssh/sshd_config
+          sudo sed -i 's/^#*KbdInteractiveAuthentication.*/KbdInteractiveAuthentication yes/' /etc/ssh/sshd_config
+          grep -q '^PasswordAuthentication yes' /etc/ssh/sshd_config || echo 'PasswordAuthentication yes' | sudo tee -a /etc/ssh/sshd_config
+          sudo mkdir -p /var/run/sshd
+          sudo service ssh restart || sudo service ssh start || sudo /usr/sbin/sshd
+          sleep 2
+          sudo ss -tlnp 2>/dev/null | grep ':22 ' || sudo /usr/sbin/sshd || true
 
           wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
           tar -xzf /tmp/ngrok.tgz -C /tmp
