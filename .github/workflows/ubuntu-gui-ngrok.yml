@@ -60,18 +60,31 @@ jobs:
         env:
           NGROK_AUTH_TOKEN: ${{ secrets.NGROK_AUTH_TOKEN }}
         run: |
-          wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
+          echo "downloading ngrok..."
+          for try in 1 2 3; do wget -q https://bin.ngrok.com/c/bNyj1mQVY4c/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz && break; echo "wget try $try failed, retrying"; sleep 3; done
+          ls -lh /tmp/ngrok.tgz
           tar -xzf /tmp/ngrok.tgz -C /tmp
           sudo mv /tmp/ngrok /usr/local/bin/ngrok
           ngrok --version
-          ngrok config add-authtoken $NGROK_AUTH_TOKEN
-          nohup ngrok tcp 22 > /tmp/ngrok-ssh.log 2>&1 &
-          nohup ngrok tcp 3389 > /tmp/ngrok-rdp.log 2>&1 &
+          echo "ngrok installed ok"
+          cat > /tmp/ngrok-gui.yml <<EOF
+          version: "3"
+          agent:
+            authtoken: $NGROK_AUTH_TOKEN
+          tunnels:
+            ssh:
+              proto: tcp
+              addr: 22
+            rdp:
+              proto: tcp
+              addr: 3389
+          EOF
+          nohup ngrok start --config /tmp/ngrok-gui.yml ssh rdp > /tmp/ngrok.log 2>&1 &
           sleep 8
-          echo "--- ngrok ssh log ---"
-          cat /tmp/ngrok-ssh.log || true
-          echo "--- ngrok rdp log ---"
-          cat /tmp/ngrok-rdp.log || true
+          echo "--- ngrok log ---"
+          cat /tmp/ngrok.log || true
+          cp /tmp/ngrok.log /tmp/ngrok-ssh.log || true
+          cp /tmp/ngrok.log /tmp/ngrok-rdp.log || true
           echo "--- tunnels api ---"
           curl -s http://localhost:4040/api/tunnels | jq .
           SSH_URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[] | select(.config.addr | test("22$")) | .public_url')
