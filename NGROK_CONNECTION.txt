@@ -1,9 +1,9 @@
 soanpapdi Ubuntu SSH (Ngrok)
 ==============================
-SSH_HOST=2.tcp.ngrok.io
-SSH_PORT=26265
-SSH_URL=tcp://2.tcp.ngrok.io:26265
-SSH_COMMAND=ssh mastertech@2.tcp.ngrok.io -p 26265
+SSH_HOST=4.tcp.us-cal-1.ngrok.io
+SSH_PORT=28431
+SSH_URL=tcp://4.tcp.us-cal-1.ngrok.io:28431
+SSH_COMMAND=ssh mastertech@4.tcp.us-cal-1.ngrok.io -p 28431
 USERNAME=mastertech
 PASSWORD=<RDP_PASSWORD secret wali value dalna>
-STARTED_UTC=2026-12-25 18:23:42
+STARTED_UTC=2026-12-25 18:26:58
