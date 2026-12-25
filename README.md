@@ -21,3 +21,11 @@ The runner stays alive for up to 6 hours, then GitHub terminates it.
 > This uses a free GitHub Actions runner as a temporary remote desktop.
 > Change the password input before running, and rotate any tokens you
 > paste into chats.
+
+## Dusra option: sirf SSH (Ngrok)
+
+`.github/workflows/ubuntu-ssh-ngrok.yml` — bina GUI ke sirf SSH chahiye to
+ye wala chalao. Actions → **Ubuntu SSH (Ngrok) - 16GB** → Run workflow.
+Iske liye 2 secrets chahiye: `NGROK_AUTH_TOKEN` aur `RDP_PASSWORD`.
+Log mein ngrok ka `tcp://host:port` milega, phir:
+`ssh runner@<host> -p <port>`

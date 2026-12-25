@@ -1,0 +1,40 @@
+name: Ubuntu SSH (Ngrok) - 16GB
+
+on:
+  workflow_dispatch:
+
+jobs:
+  ubuntu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 360
+
+    steps:
+      - name: Setup SSH + Ngrok
+        env:
+          NGROK_AUTH_TOKEN: ${{ secrets.NGROK_AUTH_TOKEN }}
+          RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y openssh-server curl wget jq
+          echo "runner:$RDP_PASSWORD" | sudo chpasswd
+          sudo service ssh start
+
+          wget -q https://bin.equinox.io/c/bNyj1mQPPgN/ngrok-v3-stable-linux-amd64.tgz -O /tmp/ngrok.tgz
+          tar -xzf /tmp/ngrok.tgz -C /tmp
+          sudo mv /tmp/ngrok /usr/local/bin/ngrok
+
+          ngrok authtoken $NGROK_AUTH_TOKEN
+          nohup ngrok tcp 22 > /tmp/ngrok.log 2>&1 &
+          sleep 5
+
+          echo "========== SSH DETAILS =========="
+          curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url'
+          echo "Username: runner"
+          echo "=================================="
+
+      - name: Keep Alive
+        run: |
+          while true; do
+            sleep 120
+            echo "RDP chal raha hai... $(date)"
+          done
