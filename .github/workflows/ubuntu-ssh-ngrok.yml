@@ -3,13 +3,20 @@ name: Ubuntu SSH (Ngrok) - 16GB
 on:
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   ubuntu:
     runs-on: ubuntu-24.04
     timeout-minutes: 360
 
     steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
       - name: Setup SSH + Ngrok
+        id: setup
         env:
           NGROK_AUTH_TOKEN: ${{ secrets.NGROK_AUTH_TOKEN }}
           RDP_PASSWORD: ${{ secrets.RDP_PASSWORD }}
@@ -33,9 +40,43 @@ jobs:
           echo "--- ssh listening check ---"
           ss -tlnp 2>/dev/null | grep ':22 ' || sudo /usr/sbin/sshd || true
           echo "========== SSH DETAILS =========="
-          curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url'
+          URL=$(curl -s http://localhost:4040/api/tunnels | jq -r '.tunnels[0].public_url')
+          echo "url=$URL" >> "$GITHUB_OUTPUT"
+          echo "$URL"
           echo "Username: runner"
+          {
+            echo "## SSH Connection (Ngrok)"
+            echo "- URL: $URL"
+            echo "- Username: runner"
+            echo "- Password: RDP_PASSWORD secret wali"
+          } >> "$GITHUB_STEP_SUMMARY"
           echo "=================================="
+
+      - name: Save connection details
+        env:
+          SSH_URL: ${{ steps.setup.outputs.url }}
+        run: |
+          if [ -z "$SSH_URL" ] || [ "$SSH_URL" = "null" ]; then echo "SSH URL empty, ngrok log:"; cat /tmp/ngrok.log || true; exit 1; fi
+          ADDR=${SSH_URL#tcp://}
+          HOST=${ADDR%:*}
+          PORT=${ADDR##*:}
+          {
+            echo "soanpapdi Ubuntu SSH (Ngrok)"
+            echo "=============================="
+            echo "SSH_HOST=$HOST"
+            echo "SSH_PORT=$PORT"
+            echo "SSH_URL=$SSH_URL"
+            echo "SSH_COMMAND=ssh runner@$HOST -p $PORT"
+            echo "USERNAME=runner"
+            echo "PASSWORD=<RDP_PASSWORD secret wali value dalna>"
+            echo "STARTED_UTC=$(date -u '+%Y-%m-%d %H:%M:%S')"
+          } | tee NGROK_CONNECTION.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --rebase origin main || true
+          git add NGROK_CONNECTION.txt
+          git commit -m "ngrok connection info [skip ci]" || true
+          git push origin HEAD:main
 
       - name: Keep Alive
         run: |
